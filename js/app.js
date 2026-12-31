@@ -69,8 +69,10 @@
     root.innerHTML = `<div class="stack"><h1>For grown-ups</h1><p>${s.days.length} daily ${s.days.length === 1 ? 'trail' : 'trails'} finished. ${s.review.length} missed ${s.review.length === 1 ? 'question is' : 'questions are'} waiting to be reviewed.</p></div>
       <section class="stack"><h2>Progress</h2><div class="scroll"><table><thead><tr><th>Subject</th><th>Topic</th><th>Right first try</th><th>Level</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">"Strong" means at least 80% right on the first try over the last 8 to 10 questions.</p></section>
       <section class="stack"><h2>Where the topics come from</h2><p>Math, English, science and social studies follow topics in the BC Grade 3 curriculum, which Richmond public schools use. The questions were written for this app and are not official.</p><p>Hong Kong math follows the Education Bureau's 2017 primary math content: Primary 2 as a bridge, Primary 3 as the core and Primary 4 as a stretch. In the daily trail, each year joins in once every topic from the years before it is at least "Getting there". Every topic is always open in Learn.</p><p>Hong Kong English uses language items from the Education Bureau's 2025 guide. That guide sets one list for Primary 1 to 3, so the choice of what suits Primary 2 was made for this app.</p></section>
-      <section class="stack"><h2>Saved progress</h2><p>Progress is saved only in this browser on this device. Clearing the browser's data erases it.</p><div><button type="button" class="btn quiet" data-reset>Erase all progress</button></div></section>`;
-    root.querySelector('[data-reset]').onclick = () => { if (confirm('Erase all stars, animals, the marsh and progress? This cannot be undone.')) { HT.reset(); grownups(); } };
+      <section class="stack"><h2>Same progress on every device</h2><div class="sync" data-sync-box></div></section>
+      <section class="stack"><h2>Saved progress</h2><p>Without syncing, progress is saved only in this browser on this device, and clearing the browser's data erases it.</p><div><button type="button" class="btn quiet" data-reset>Erase all progress</button></div></section>`;
+    HT.sync.panel(root.querySelector('[data-sync-box]'));
+    root.querySelector('[data-reset]').onclick = () => { if (confirm(`Erase all stars, animals, the marsh and progress on ${HT.sync.on() ? 'every synced device' : 'this device'}? This cannot be undone.`)) { HT.sync.forget(); HT.reset(); grownups(); } };
   };
 
   const route = () => {
@@ -85,5 +87,12 @@
   const showMute = () => { const on = HT.state().sound; mute.textContent = on ? '🔔' : '🔕'; mute.setAttribute('aria-label', on ? 'Turn sounds off' : 'Turn sounds on'); };
   mute.onclick = () => { HT.state().sound = !HT.state().sound; HT.save(); showMute(); HT.sound('good'); };
   showMute();
+  HT.sync = GistSync({
+    name: 'Heron Trail', file: 'heron-trail-progress.json', store: 'heron-trail-v1', button: 'btn quiet', holds: 'scores, dates played, the marsh and any names given to animals',
+    types: { stars: 'add', spent: 'add', days: 'set', topics: 'topics', review: 'list', daily: 'daily', decor: 'list', spots: 'map', names: 'map', buddy: 'pick' },
+    get: HT.state, set: HT.replace, clean: HT.clean, fresh: HT.fresh, used: (s) => s.stars > 0 || s.days.length > 0 || Object.keys(s.topics).length > 0,
+    idle: () => /^#?\/?(learn(\/\w+)?|games|grownups)?\/?$/.test(location.hash),
+    refresh: () => { const y = window.scrollY; route(); window.scrollTo(0, y); }
+  });
   window.addEventListener('hashchange', route); route();
 })(window.HT);

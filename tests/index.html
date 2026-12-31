@@ -1,5 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>Heron Trail tests</title><pre id="out">running</pre>
 <iframe id="f" src="../index.html" style="width:900px;height:900px"></iframe>
+<script src="sync-check.js"></script>
 <script>
 /* Checks every question, then plays the app. Serve the project folder and open /tests/. Uses and then restores saved progress. */
 const f = document.getElementById('f'), log = [], KEY = 'heron-trail-v1', before = localStorage.getItem(KEY);
@@ -46,7 +47,7 @@ f.onload = async () => {
       $$('[data-buy]')[7].click(); ok(HT.starsLeft() === 25 && $$('.thing').length === 2, 'buy'); ok($$('[data-buy]')[17].disabled, 'too dear');
       const x0 = $$('.thing')[1].style.left; $$('.thing')[1].dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' })); ok($$('.thing')[1].style.left !== x0, 'key move');
       const el = $$('.thing')[1], box = $('.marsh').getBoundingClientRect(), P = (t, x, y) => el.dispatchEvent(new w.PointerEvent(t, { clientX: box.left + box.width * x, clientY: box.top + box.height * y, bubbles: true }));
-      P('pointerdown', .5, .5); P('pointermove', .25, .75); P('pointerup', .25, .75); el.click(); ok(Math.abs(st.spots.d1[0] - 25) < 1 && Math.abs(st.spots.d1[1] - 75) < 1, 'drag ' + st.spots.d1); ok(!$('[data-away]'), 'drag is not a tap');
+      P('pointerdown', .5, .5); P('pointermove', .25, .75); P('pointerup', .25, .75); el.click(); ok(Math.abs(st.spots['d' + st.decor[0].id][0] - 25) < 1 && Math.abs(st.spots['d' + st.decor[0].id][1] - 75) < 1, 'drag ' + st.spots['d' + st.decor[0].id]); ok(!$('[data-away]'), 'drag is not a tap');
       await go('#/'); await go('#/guide'); ok($$('.thing')[1].style.left.startsWith('25'), 'stays put');
       $$('.thing')[1].click(); $('[data-away]').click(); ok(HT.starsLeft() === 40 && $$('.thing').length === 1, 'refund');
       $('.thing').click(); $('.name').value = '<b>Hoppy'; $('form button').click(); $('[data-pick]').click(); await go('#/'); ok($('.talk').textContent.includes('<b>Hoppy') && $('.buddy').textContent === '🐸', 'buddy');
@@ -65,6 +66,7 @@ f.onload = async () => {
     await go('#/games/train'); for (let r = 0; r < 6; r++) { const ws = $$('.words:not(.line) .word').map((b) => b.textContent).sort().join(), q = ['h-sent', 'e-sent'].flatMap((t) => HT.byId(t).bank).find((x) => x.words && x.words.slice().sort().join() === ws); answer(q, true); $('[data-go]').click(); } ok($('main').textContent.includes('6 of 6'), 'train win');
     for (const g of HT.games) { await go('#/games/' + g.id); ok(d.documentElement.scrollWidth <= w.innerWidth, 'overflow ' + g.id); }
     for (const h of ['#/learn', '#/learn/hk', '#/guide', '#/grownups', '#/nope']) { await go(h); ok($('main').textContent.length > 40, h); }
+    await checkSync(w, w.HT, ok, 'stars', go);
     log.unshift((bad ? 'FAILED ' + bad : 'PASS') + ' (' + n + ' questions, ' + HT.topics.length + ' topics, ' + sums + ' sums checked)');
   } catch (e) { log.unshift('FAILED ' + e.stack); }
   if (before) localStorage.setItem(KEY, before); else localStorage.removeItem(KEY);

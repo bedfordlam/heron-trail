@@ -1,11 +1,27 @@
-/* Progress lives in this browser's localStorage only. Nothing is sent anywhere. */
+/* Progress lives in this browser's localStorage. js/sync.js can also keep a copy in the family's own GitHub gist. */
 (function (HT) {
   const KEY = 'heron-trail-v1';
   const fresh = () => ({ stars: 0, days: [], topics: {}, review: [], animals: 0, daily: null, spent: 0, decor: [], spots: {}, names: {}, buddy: null, sound: true });
+  const count = (n) => Math.max(0, Math.floor(Number(n)) || 0), obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), arr = (x) => (Array.isArray(x) ? x : []), isDay = (d) => /^\d{4}-\d\d-\d\d$/.test(d);
+  /* Bought things need a number no other device will use. */
+  HT.newId = () => 1000 + Math.floor(Math.random() * 1e9);
+  const clean = (x) => {
+    const n = Object.assign(fresh(), obj(x)); ['stars', 'animals', 'spent'].forEach((k) => { n[k] = count(n[k]); }); n.sound = n.sound !== false;
+    n.days = [...new Set(arr(n.days).filter(isDay))]; n.animals = n.days.length;
+    const t = {}; Object.entries(obj(n.topics)).forEach(([id, v]) => { if (v && Array.isArray(v.last) && v.last.length) t[id] = { seen: count(v.seen), right: count(v.right), last: v.last.map((k) => (k ? 1 : 0)).slice(-10) }; }); n.topics = t;
+    n.review = arr(n.review).filter((r) => r && typeof r.id === 'string' && r.q && r.q.topic && isDay(r.due)).slice(-80);
+    n.daily = n.daily && isDay(n.daily.date) && Array.isArray(n.daily.qs) && n.daily.qs.length && n.daily.qs.every((q) => q && q.topic) ? Object.assign({}, n.daily, { i: count(n.daily.i), right: count(n.daily.right) }) : null;
+    const spots = {}; Object.entries(obj(n.spots)).forEach(([k, v]) => { if (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) spots[k] = v; });
+    n.decor = arr(n.decor).filter((d) => d && HT.DECOR[d.k]).map((d) => { if (d.id >= 1000) return { id: d.id, k: d.k }; const id = HT.newId(); if (spots['d' + d.id]) { spots['d' + id] = spots['d' + d.id]; delete spots['d' + d.id]; } return { id, k: d.k }; }); n.spots = spots;
+    const names = {}; Object.entries(obj(n.names)).forEach(([k, v]) => { if (typeof v === 'string') names[k] = v.slice(0, 14); }); n.names = names;
+    n.buddy = Number.isInteger(n.buddy) && HT.ANIMALS[n.buddy] ? n.buddy : null;
+    return n;
+  };
   let s;
-  try { s = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY))); } catch (e) { s = fresh(); }
+  try { const old = localStorage.getItem(KEY); s = clean(JSON.parse(old)); if (old) localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { s = fresh(); }
+  HT.clean = clean; HT.fresh = fresh; HT.replace = (x) => { s = clean(x); HT.save(); };
   HT.state = () => s;
-  HT.save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private window: keep going without saving */ } };
+  HT.save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private window: keep going without saving */ } if (HT.sync) HT.sync.touch(); };
   HT.reset = () => { s = fresh(); HT.save(); };
   HT.day = (offset) => { const d = new Date(); d.setDate(d.getDate() + (offset || 0)); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
 

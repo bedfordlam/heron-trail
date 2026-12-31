@@ -16,7 +16,7 @@ To use it on a tablet on the same Wi-Fi, run this here, then open the tablet add
 
     python3 serve.py
 
-Progress is saved per browser and per address, so keep opening it the same way. Nothing is sent anywhere.
+Progress is saved per browser and per address. To share it between devices, connect a GitHub key on the "For grown-ups" page. It is then also kept in a secret gist in your account. Without that, nothing is sent anywhere.
 
 ## Add questions
 

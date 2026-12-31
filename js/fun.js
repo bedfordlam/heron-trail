@@ -1,12 +1,13 @@
 /* The playful parts: buddy, sounds, confetti and the marsh she decorates. */
 (function (HT) {
-  const { esc, rnd, pick } = HT, s = HT.state;
+  const { esc, rnd, pick } = HT, s = () => HT.state();
   const ANIMALS = [['🐸', 'Frog', 'Frogs drink through their skin.'], ['🦆', 'Mallard', 'Its feathers are waterproof.'], ['🦀', 'Shore crab', 'It can walk sideways very fast.'], ['🦭', 'Harbour seal', 'Every seal has its own pattern of spots.'], ['🦅', 'Bald eagle', 'It is not bald. Its head has white feathers.'], ['🐝', 'Bumblebee', 'It shakes flowers to get the pollen out.'], ['🦉', 'Barn owl', 'Its face is shaped like a heart.'], ['🐟', 'Sockeye salmon', 'It turns red when it swims home.'], ['🦫', 'Beaver', 'Its front teeth never stop growing.'], ['🐌', 'Snail', 'It glides on a trail of slime.'], ['🦋', 'Butterfly', 'It tastes with its feet.'], ['🦦', 'River otter', 'It can close its ears underwater.'], ['🐋', 'Humpback whale', 'It sings long songs.'], ['🦇', 'Little brown bat', 'It finds insects using sound.'], ['🐙', 'Giant Pacific octopus', 'It has three hearts.'], ['🦌', 'Black-tailed deer', 'It can run soon after it is born.'], ['🐞', 'Ladybug', 'It eats tiny garden pests.'], ['🦝', 'Raccoon', 'Its front paws are very good at feeling.'], ['🐻', 'Black bear', 'Some black bears have white fur.'], ['🪼', 'Moon jelly', 'It has no brain and no bones.']];
   HT.ANIMALS = ANIMALS;
   const DECOR = [['🌼', 'Daisy', 5], ['🍄', 'Mushroom', 5], ['🪨', 'Rock', 5], ['🌷', 'Tulip', 8], ['🌾', 'Tall grass', 8], ['🪵', 'Log', 10], ['🌻', 'Sunflower', 10], ['🌲', 'Fir tree', 15], ['🍁', 'Maple leaf', 15], ['🎈', 'Balloon', 15], ['🪁', 'Kite', 20], ['🏮', 'Lantern', 20], ['🛶', 'Canoe', 25], ['⛺', 'Tent', 30], ['⛵', 'Sailboat', 35], ['🏡', 'Cottage', 40], ['🌈', 'Rainbow', 50], ['🎡', 'Ferris wheel', 60]];
+  HT.DECOR = DECOR;
   const HERON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M26 64c-2-14 2-20 4-28" stroke="#5D8799" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M36 21l26 6-26 6z" fill="#E3A72F"/><circle cx="30" cy="26" r="15" fill="#F6FAFB"/><path d="M36 14C24 5 10 8 0 15c13 0 24 2 34 5z" fill="#17313D"/><circle cx="35" cy="25" r="3.4" fill="#17313D"/><circle cx="36.2" cy="23.8" r="1.1" fill="#fff"/><circle cx="28" cy="32" r="3" fill="#F3B6A6"/></svg>';
 
-  HT.starsLeft = () => s().stars - s().spent;
+  HT.starsLeft = () => Math.max(0, s().stars - s().spent);
   HT.buddyKey = () => (s().buddy === null ? 'heron' : 'a' + s().buddy);
   HT.buddyName = () => s().names[HT.buddyKey()] || (s().buddy === null ? 'Heron' : ANIMALS[s().buddy][1]);
   HT.buddy = () => `<span class="buddy" aria-hidden="true">${s().buddy === null ? HERON : ANIMALS[s().buddy][0]}</span>`;
@@ -97,7 +98,7 @@
     root.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => {
       const k = Number(b.dataset.buy); if (HT.starsLeft() < DECOR[k][2]) return;
       if (st.decor.length >= 40) { info.innerHTML = '<p>Your marsh is full! Put something away first.</p>'; info.scrollIntoView({ block: 'center' }); return; }
-      const id = st.decor.reduce((m, d) => Math.max(m, d.id), 0) + 1;
+      const id = HT.newId();
       st.decor.push({ id, k }); st.spent += DECOR[k][2]; st.spots['d' + id] = [rnd(15, 85), rnd(50, 88)]; HT.save(); HT.sound('good'); HT.marsh(root);
       const el = [...root.querySelectorAll('.thing')].pop(); el.classList.add('hop'); root.querySelector('.marsh').scrollIntoView({ block: 'center' });
       root.querySelector('[data-info]').innerHTML = `<p>Your new <b>${DECOR[k][1].toLowerCase()}</b> is here! Drag it where you like.</p>`;
