@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8"><title>Heron Trail tests</title><pre id="out">running</pre>
+<iframe id="f" src="../index.html" style="width:900px;height:900px"></iframe>
+<script>
+/* Checks every question, then plays the app. Serve the project folder and open /tests/. Uses and then restores saved progress. */
+const f = document.getElementById('f'), log = [], KEY = 'heron-trail-v1', before = localStorage.getItem(KEY);
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; if (log.length < 40) log.push('FAIL ' + m); } };
+f.onload = async () => {
+  if (f.dataset.done) return; f.dataset.done = 1;
+  try {
+    const w = f.contentWindow, d = w.document, HT = w.HT, $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+    w.addEventListener('error', (e) => ok(false, 'script error ' + e.message)); HT.reset();
+    let n = 0, sums = 0;
+    const check = (q, id) => { n++; const s = id + ': ' + JSON.stringify(q).slice(0, 200);
+      ok(!/undefined|NaN/.test(JSON.stringify(q)), 'bad text ' + s);
+      if (q.t === 'choice') ok(q.opts.filter((o) => o === q.a).length === 1 && new Set(q.opts).size === q.opts.length && q.opts.length >= 3, 'options ' + s);
+      else if (q.t === 'num') { ok([].concat(q.a).every((v) => Number.isFinite(v) && v >= 0 && String(v).length <= 8) && (!Array.isArray(q.a) || q.labels.length === q.a.length), 'number ' + s);
+        /* Work out plain sums separately, to check the stored answer. */
+        const m = q.q.match(/^([\d.\s()+−×÷]+) = \?$/); if (m) { sums++; const v = eval(m[1].replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/')); if (Array.isArray(q.a)) { const [x, y] = m[1].split(' ÷ ').map(Number); ok(Math.floor(x / y) === q.a[0] && x % y === q.a[1], 'sum ' + s); } else ok(Math.abs(v - q.a) < 1e-9, 'sum ' + s); } }
+      else ok(q.a.every((a) => a.split(' ').sort().join() === q.words.slice().sort().join()), 'words ' + s);
+      ok(q.hint && q.why, 'hint/why ' + s); if (q.viz) ok(HT.viz(q.viz).length > 30, 'viz ' + s); };
+    HT.topics.forEach((t) => { ok(t.lesson.length, t.id); for (let k = 0; k < (t.gen ? 60 : 1); k++) HT.questions(t, 60).forEach((q) => check(q, t.id)); });
+    const go = (h) => new Promise((r) => { if (w.location.hash === h) return r(); w.addEventListener('hashchange', () => setTimeout(r, 0), { once: true }); w.location.hash = h; });
+    const answer = (q, right) => {
+      if (q.t === 'choice') $$('.opt').find((b) => !b.disabled && (b.textContent === q.a) === right).click();
+      else if (q.t === 'num') { $$('.num').forEach((b, k) => { b.value = [].concat(q.a)[k] + (right ? 0 : 1); }); $('form button').click(); }
+      else { if (!$$('.line .word').length) (right ? q.a[0].split(' ') : q.a[0].split(' ').reverse()).forEach((x) => $$('.words:not(.line) .word').find((b) => b.textContent === x).click()); $('[data-go]').click(); } };
+    for (let k = 0; k < 40; k++) { const qs = HT.buildDaily(); ok(qs.length === 12 && qs.every(Boolean), 'daily size ' + qs.length); }
+    ok(HT.buildDaily().filter((q) => HT.byId(q.topic).subject === 'hkmath').every((q) => HT.byId(q.topic).grade === 2), 'starts at P2');
+    const mark = (g) => HT.topics.filter((t) => t.grade === g).forEach((t) => { HT.state().topics[t.id] = { seen: 8, right: 8, last: [1, 1, 1, 1, 1, 1, 1, 1] }; });
+    mark(2); ok(Math.max(...HT.ready('hkmath').map((t) => t.grade)) === 3, 'P3 opens'); mark(3); ok(Math.max(...HT.ready('hkmath').map((t) => t.grade)) === 4, 'P4 opens'); HT.reset();
+    for (const id of ['k2-rem', 'k2-clock', 'k3-units', 'k4-frac', 'k4-dec']) { const t = HT.byId(id), real = HT.questions; for (let k = 0; k < 6; k++) { const set = real(t, 1); HT.questions = () => set; await go('#/learn'); await go('#/topic/' + id); $('[data-skip]').click(); answer(set[0], true); ok($('.say').textContent.includes('⭐'), 'accepts answer ' + JSON.stringify(set[0])); } HT.questions = real; }
+    HT.reset();
+    await go('#/daily'); const qs = HT.state().daily.qs;
+    for (let i = 0; i < 12; i++) {
+      if (i === 2) { await go('#/'); ok($('h1').textContent === 'Welcome back', 'resume'); await go('#/daily'); }
+      if (i === 0) { answer(qs[0], false); ok($('.say').textContent.includes('hint'), 'hint shown'); answer(qs[0], false); ok($('.say').textContent.includes('The answer is'), 'answer shown'); }
+      else answer(qs[i], true);
+      ok(!$('[data-go]').hidden, 'next shown'); $('[data-go]').click();
+    }
+    { const b = $('.reeds'); b.click(); b.click(); ok(!$('.found').textContent.includes('Frog'), 'still hiding'); b.click(); ok($('.found').textContent.includes('Frog'), 'reeds'); }
+    ok(d.body.textContent.includes('11 of 12'), 'score'); ok(HT.state().animals === 1 && HT.state().stars === 11 && HT.state().review.length === 1, 'rewards');
+    HT.state().review[0].due = HT.day(); ok(HT.buildDaily()[0].q === qs[0].q, 'miss comes back');
+    HT.record(qs[0], true); ok(HT.state().review[0].box === 1, 'review box'); HT.state().review[0].due = HT.day(); HT.record(qs[0], true); ok(!HT.state().review.length, 'review done');
+    for (const t of HT.topics) { await go('#/topic/' + t.id); for (let k = 0; k < t.lesson.length; k++) $('[data-next]').click(); ok($('.q'), 'topic ' + t.id); ok(d.documentElement.scrollWidth <= w.innerWidth, 'overflow ' + t.id); }
+    { const st = HT.state(); st.stars = 40; await go('#/guide'); ok($$('.thing').length === 1 && $$('.hidden-friend').length === 19, 'marsh start');
+      $$('[data-buy]')[7].click(); ok(HT.starsLeft() === 25 && $$('.thing').length === 2, 'buy'); ok($$('[data-buy]')[17].disabled, 'too dear');
+      const x0 = $$('.thing')[1].style.left; $$('.thing')[1].dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' })); ok($$('.thing')[1].style.left !== x0, 'key move');
+      const el = $$('.thing')[1], box = $('.marsh').getBoundingClientRect(), P = (t, x, y) => el.dispatchEvent(new w.PointerEvent(t, { clientX: box.left + box.width * x, clientY: box.top + box.height * y, bubbles: true }));
+      P('pointerdown', .5, .5); P('pointermove', .25, .75); P('pointerup', .25, .75); el.click(); ok(Math.abs(st.spots.d1[0] - 25) < 1 && Math.abs(st.spots.d1[1] - 75) < 1, 'drag ' + st.spots.d1); ok(!$('[data-away]'), 'drag is not a tap');
+      await go('#/'); await go('#/guide'); ok($$('.thing')[1].style.left.startsWith('25'), 'stays put');
+      $$('.thing')[1].click(); $('[data-away]').click(); ok(HT.starsLeft() === 40 && $$('.thing').length === 1, 'refund');
+      $('.thing').click(); $('.name').value = '<b>Hoppy'; $('form button').click(); $('[data-pick]').click(); await go('#/'); ok($('.talk').textContent.includes('<b>Hoppy') && $('.buddy').textContent === '🐸', 'buddy');
+      ok(JSON.parse(localStorage.getItem(KEY)).buddy === 0, 'saved'); $('#mute').click(); ok(HT.state().sound === false, 'mute'); ok(d.documentElement.scrollWidth <= w.innerWidth, 'home overflow'); }
+    const val = (e) => { const [a, o, b] = e.split(' '); return o === '+' ? +a + +b : o === '−' ? a - b : a * b; };
+    await go('#/games/bubbles'); for (let r = 0; r < 5; r++) { const T = +$('[data-how] b').textContent; $$('.bubble').filter((b) => val(b.textContent) === T).forEach((b) => b.click()); ok(!$('[data-next]').hidden, 'bubble round'); if (r < 4) $('[data-next]').click(); } ok($('.say').textContent.includes('stars'), 'bubble win');
+    await go('#/games/garden'); for (let r = 0; r < 5; r++) { const T = +$('[data-how] b').textContent; for (let i = 0; i < 48; i++) if ((Math.floor(i / 8) + 1) * (i % 8 + 1) === T) { $$('.garden button')[i].click(); break; } $('[data-next]').click(); if (r < 4) $('[data-next]').click(); } ok($('.say').textContent.includes('stars'), 'garden win');
+    await go('#/games/memory'); const m = $$('.memory button'); for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) if (m[a].className !== 'done' && m[b].className !== 'done') { m[a].click(); m[b].click(); } ok($('.say').textContent.includes('stars'), 'memory win');
+    const win = (m) => ok($('.say').textContent.includes('stars'), m + ' win'), nx = () => $('[data-next]').click(), D = HT.gameData;
+    ok(D.SPELL.every((p) => /^[a-z]+$/.test(p[1])), 'spell words');
+    await go('#/games/spell'); for (let r = 0; r < 5; r++) { const word = D.SPELL.find((p) => p[0] === $('[data-clue]').textContent)[1]; if (!r) { $('.word').click(); nx(); ok($('.say').textContent.includes('letters'), 'spell hint'); $('.line .word').click(); } [...word].forEach((c) => $$('.words:not(.line) .word').find((b) => b.textContent === c).click()); nx(); if (r < 4) nx(); } win('spell');
+    await go('#/games/sort'); for (let r = 0; r < 3; r++) { const set = D.SORTS.find((s) => s.title === $('[data-how] b').textContent); while ($('[data-item]')) { const it = $('[data-item]').textContent, bin = Object.keys(set.bins).find((b) => set.bins[b].includes(it)); $$('.bin').find((b) => b.dataset.bin === bin).click(); } if (r < 2) nx(); } win('sort');
+    await go('#/games/pizza'); for (let r = 0; r < 5; r++) { const n = +$('[data-goal]').textContent.split('/')[0]; nx(); ok($('.say').textContent.includes('0 out of'), 'pizza hint'); $$('.pizza path').slice(0, n).forEach((p) => p.dispatchEvent(new w.MouseEvent('click', { bubbles: true }))); nx(); if (r < 4) nx(); } win('pizza');
+    await go('#/games/shop'); for (let r = 0; r < 5; r++) { let c = +$('[data-price]').dataset.price; [2000, 1000, 500, 200, 100, 25, 10, 5].forEach((v, i) => { while (c >= v) { $$('[data-add]')[i].click(); c -= v; } }); nx(); if (r < 4) nx(); } win('shop');
+    await go('#/games/treasure'); for (let r = 0; r < 5; r++) { $$('.tmap button').find((b) => b.dataset.at === $('.tmap').dataset.goal).click(); if (r < 4) nx(); } win('treasure');
+    await go('#/games/train'); for (let r = 0; r < 6; r++) { const ws = $$('.words:not(.line) .word').map((b) => b.textContent).sort().join(), q = ['h-sent', 'e-sent'].flatMap((t) => HT.byId(t).bank).find((x) => x.words && x.words.slice().sort().join() === ws); answer(q, true); $('[data-go]').click(); } ok($('main').textContent.includes('6 of 6'), 'train win');
+    for (const g of HT.games) { await go('#/games/' + g.id); ok(d.documentElement.scrollWidth <= w.innerWidth, 'overflow ' + g.id); }
+    for (const h of ['#/learn', '#/learn/hk', '#/guide', '#/grownups', '#/nope']) { await go(h); ok($('main').textContent.length > 40, h); }
+    log.unshift((bad ? 'FAILED ' + bad : 'PASS') + ' (' + n + ' questions, ' + HT.topics.length + ' topics, ' + sums + ' sums checked)');
+  } catch (e) { log.unshift('FAILED ' + e.stack); }
+  if (before) localStorage.setItem(KEY, before); else localStorage.removeItem(KEY);
+  document.getElementById('out').textContent = log.join('\n');
+};
+</script>
