@@ -1,12 +1,8 @@
 /* Runs a list of questions. First miss gives a hint, second miss shows the answer. */
 (function (HT) {
   const { esc } = HT;
-  HT.speak = (t) => {
-    if (!window.speechSynthesis) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t.replace(/▢/g, ' blank ').replace(/→/g, ', then ').replace(/−/g, ' minus ').replace(/×/g, ' times ').replace(/÷/g, ' divided by '));
-    u.lang = 'en-CA'; u.rate = .9; speechSynthesis.speak(u);
-  };
+  HT.voice = DeviceVoice('en');
+  HT.speak = (t) => HT.voice.say(t.replace(/▢/g, ' blank ').replace(/→/g, ', then ').replace(/−/g, ' minus ').replace(/×/g, ' times ').replace(/÷/g, ' divided by '), { rate: .9 });
   HT.speakBtn = window.speechSynthesis ? '<button type="button" class="speak" data-speak>🔊 Read to me</button>' : '';
 
   /* opts: {title, prize, start, right, onStep(i, right), onDone(right, total)} */

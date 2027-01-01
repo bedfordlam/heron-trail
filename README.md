@@ -6,7 +6,7 @@ A practice app for BC Grade 3, with more advanced math and extra English from Ho
 - **Learn:** short lessons followed by questions, in math, Hong Kong math (Primary 2 to 4), English, Hong Kong English, science and social studies.
 - **Games:** Bubble pop, Array garden, Word pairs, Sentence train, Spell it, Sort it, Fraction pizza, Market day and Treasure map. No timers.
 - **My marsh:** animals she has found live here. Stars buy decorations, and she can pick and name a buddy.
-- **For grown-ups:** progress by topic (link at the bottom of each page).
+- **For grown-ups:** progress by topic, the reading voice and sync (link at the bottom of each page).
 
 ## Run it
 
@@ -16,7 +16,7 @@ To use it on a tablet on the same Wi-Fi, run this here, then open the tablet add
 
     python3 serve.py
 
-Progress is saved per browser and per address. To share it between devices, connect a GitHub key on the "For grown-ups" page. It is then also kept in a secret gist in your account. Without that, nothing is sent anywhere.
+Progress is saved per browser and per address. To share it between devices, connect a GitHub key on the "For grown-ups" page. It is then also kept in a secret gist in your account. Without that, progress is not sent anywhere. Voices marked "uses the internet" send the words being read to the browser's maker.
 
 ## Add questions
 
